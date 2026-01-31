@@ -1,116 +1,107 @@
 import os
 import subprocess
+from datetime import datetime
 
-def mostrar_codigo(ruta_script):
-    # Asegúrate de que la ruta al script es absoluta
-    ruta_script_absoluta = os.path.abspath(ruta_script)
-    try:
-        with open(ruta_script_absoluta, 'r') as archivo:
-            codigo = archivo.read()
-            print(f"\n--- Código de {ruta_script} ---\n")
-            print(codigo)
-            return codigo
-    except FileNotFoundError:
-        print("El archivo no se encontró.")
-        return None
-    except Exception as e:
-        print(f"Ocurrió un error al leer el archivo: {e}")
-        return None
+class GestorProyectosPOO:
+    def __init__(self):
+        self.ruta_base = os.path.dirname(__file__)
+        self.usuario = "Mishell Alquedan"  
+        self.archivo_log = os.path.join(self.ruta_base, "historial_ejecucion.txt")
 
-def ejecutar_codigo(ruta_script):
-    try:
-        if os.name == 'nt':  # Windows
-            subprocess.Popen(['cmd', '/k', 'python', ruta_script])
-        else:  # Unix-based systems
-            subprocess.Popen(['xterm', '-hold', '-e', 'python3', ruta_script])
-    except Exception as e:
-        print(f"Ocurrió un error al ejecutar el código: {e}")
+    # Guardar en el historial el script que se ejecutó
+    def registrar_actividad(self, script_nombre):
+        fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with open(self.archivo_log, "a", encoding="utf-8") as f:
+            f.write(f"[{fecha_hora}] Ejecutado: {script_nombre}\n")
 
-def mostrar_menu():
-    # Define la ruta base donde se encuentra el dashboard.py
-    ruta_base = os.path.dirname(__file__)
+    # Limpiar pantalla
+    def limpiar(self):
+        os.system('cls' if os.name == 'nt' else 'clear')
 
-    unidades = {
-        '1': 'Unidad 1',
-        '2': 'Unidad 2'
-    }
+    # Mostrar banner con nombre y curso
+    def mostrar_banner(self):
+        self.limpiar()
+        print("="*50)
+        print("   GESTOR DE PROYECTOS - Programación Orientada a Objetos")
+        print(f"   Estudiante: {self.usuario}")  # Nombre correcto
+        print("   Semana 08: Organización de Proyecto")
+        print("="*50)
 
-    while True:
-        print("\nMenu Principal - Dashboard")
-        # Imprime las opciones del menú principal
-        for key in unidades:
-            print(f"{key} - {unidades[key]}")
-        print("0 - Salir")
+    # Listar carpetas de semanas
+    def listar_semanas(self):
+        carpetas = []
+        for f in os.listdir(self.ruta_base):
+            if os.path.isdir(os.path.join(self.ruta_base, f)) and not f.startswith('.'):
+                carpetas.append(f)
+        return sorted(carpetas)
 
-        eleccion_unidad = input("Elige una unidad o '0' para salir: ")
-        if eleccion_unidad == '0':
-            print("Saliendo del programa.")
-            break
-        elif eleccion_unidad in unidades:
-            mostrar_sub_menu(os.path.join(ruta_base, unidades[eleccion_unidad]))
+    # Ejecutar un script Python
+    def ejecutar_script(self, ruta_completa):
+        try:
+            print(f"\nEjecutando: {os.path.basename(ruta_completa)}...")
+            self.registrar_actividad(os.path.basename(ruta_completa))
+            subprocess.run(['python', ruta_completa], check=True)
+            input("\nListo. Presiona Enter para continuar...")
+        except:
+            input("\nError al ejecutar el script. Presiona Enter para continuar...")
+
+    # Menú principal
+    def menu_principal(self):
+        while True:
+            self.mostrar_banner()
+            semanas = self.listar_semanas()
+            print("\nSECCIONES DISPONIBLES:")
+            for i, semana in enumerate(semanas, 1):
+                print(f"  {i}. {semana}")
+            print("  L. Ver historial")
+            print("  0. Salir")
+
+            opcion = input("\nSeleccione una semana (o 0 para salir): ").lower()
+
+            if opcion == '0':
+                break
+            elif opcion == 'l':
+                self.ver_log()
+            elif opcion.isdigit() and 1 <= int(opcion) <= len(semanas):
+                self.menu_scripts(os.path.join(self.ruta_base, semanas[int(opcion)-1]))
+            else:
+                input("\nEntrada inválida. Presiona Enter para intentar de nuevo...")
+
+    # Menú de scripts dentro de cada semana
+    def menu_scripts(self, ruta_semana):
+        while True:
+            self.mostrar_banner()
+            print(f"Carpeta actual: {os.path.basename(ruta_semana)}")
+            scripts = [f for f in os.listdir(ruta_semana) if f.endswith('.py')]
+
+            if not scripts:
+                input("\nNo hay scripts. Enter para volver.")
+                break
+
+            for i, s in enumerate(scripts, 1):
+                print(f"  {i}. {s}")
+            print("  0. Volver")
+
+            opcion = input("\nElige un script: ")
+            if opcion == '0':
+                break
+            elif opcion.isdigit() and 1 <= int(opcion) <= len(scripts):
+                self.ejecutar_script(os.path.join(ruta_semana, scripts[int(opcion)-1]))
+            else:
+                input("\nEntrada inválida. Presiona Enter para intentar de nuevo...")
+
+    # Mostrar historial de scripts ejecutados
+    def ver_log(self):
+        self.mostrar_banner()
+        print("HISTORIAL DE EJECUCIONES:")
+        if os.path.exists(self.archivo_log):
+            with open(self.archivo_log, "r", encoding="utf-8") as f:
+                print(f.read())
         else:
-            print("Opción no válida. Por favor, intenta de nuevo.")
+            print("Sin registros.")
+        input("\nPresiona Enter para volver...")
 
-def mostrar_sub_menu(ruta_unidad):
-    sub_carpetas = [f.name for f in os.scandir(ruta_unidad) if f.is_dir()]
-
-    while True:
-        print("\nSubmenú - Selecciona una subcarpeta")
-        # Imprime las subcarpetas
-        for i, carpeta in enumerate(sub_carpetas, start=1):
-            print(f"{i} - {carpeta}")
-        print("0 - Regresar al menú principal")
-
-        eleccion_carpeta = input("Elige una subcarpeta o '0' para regresar: ")
-        if eleccion_carpeta == '0':
-            break
-        else:
-            try:
-                eleccion_carpeta = int(eleccion_carpeta) - 1
-                if 0 <= eleccion_carpeta < len(sub_carpetas):
-                    mostrar_scripts(os.path.join(ruta_unidad, sub_carpetas[eleccion_carpeta]))
-                else:
-                    print("Opción no válida. Por favor, intenta de nuevo.")
-            except ValueError:
-                print("Opción no válida. Por favor, intenta de nuevo.")
-
-def mostrar_scripts(ruta_sub_carpeta):
-    scripts = [f.name for f in os.scandir(ruta_sub_carpeta) if f.is_file() and f.name.endswith('.py')]
-
-    while True:
-        print("\nScripts - Selecciona un script para ver y ejecutar")
-        # Imprime los scripts
-        for i, script in enumerate(scripts, start=1):
-            print(f"{i} - {script}")
-        print("0 - Regresar al submenú anterior")
-        print("9 - Regresar al menú principal")
-
-        eleccion_script = input("Elige un script, '0' para regresar o '9' para ir al menú principal: ")
-        if eleccion_script == '0':
-            break
-        elif eleccion_script == '9':
-            return  # Regresar al menú principal
-        else:
-            try:
-                eleccion_script = int(eleccion_script) - 1
-                if 0 <= eleccion_script < len(scripts):
-                    ruta_script = os.path.join(ruta_sub_carpeta, scripts[eleccion_script])
-                    codigo = mostrar_codigo(ruta_script)
-                    if codigo:
-                        ejecutar = input("¿Desea ejecutar el script? (1: Sí, 0: No): ")
-                        if ejecutar == '1':
-                            ejecutar_codigo(ruta_script)
-                        elif ejecutar == '0':
-                            print("No se ejecutó el script.")
-                        else:
-                            print("Opción no válida. Regresando al menú de scripts.")
-                        input("\nPresiona Enter para volver al menú de scripts.")
-                else:
-                    print("Opción no válida. Por favor, intenta de nuevo.")
-            except ValueError:
-                print("Opción no válida. Por favor, intenta de nuevo.")
-
-# Ejecutar el dashboard
+# Iniciar la aplicación
 if __name__ == "__main__":
-    mostrar_menu()
-
+    app = GestorProyectosPOO()
+    app.menu_principal()
